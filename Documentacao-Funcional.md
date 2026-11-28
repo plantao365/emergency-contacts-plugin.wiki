@@ -8,6 +8,7 @@ Cada equipe tem a própria lista de contatos de emergência. A tela mostra sempr
 | --- | :-: | :-: | :-: |
 | Ver a listagem e a seção no Perfil | ✔ | ✔ | ✔ |
 | Ligar pelo link do telefone | ✔ | ✔ | ✔ |
+| Ver as observações | ✔ | | |
 | Criar, editar e excluir contato | ✔ | | |
 | Habilitar, configurar e remover o plugin | ✔ | | |
 
@@ -45,7 +46,7 @@ Sem registros, a tela explica a situação. Só o gestor vê o botão **Novo con
 | Campo | Obrigatório | Regra |
 | --- | :-: | --- |
 | Nome | sim | até 100 caracteres |
-| Telefone | sim | de 8 a 20 caracteres entre números, espaços, parênteses e hífen, com `+` opcional no início |
+| Telefone | sim | de 8 a 20 dígitos; aceita espaços, parênteses e hífen, com `+` opcional no início (até 40 caracteres, fora o `+`) |
 | Função | não | até 60 caracteres |
 | Observações | não | até 500 caracteres |
 
@@ -57,7 +58,7 @@ Ao salvar, a tela volta para a listagem e confirma a criação:
 
 ![Contato criado](images/contato-criado.png)
 
-> As observações não aparecem na listagem nem no Perfil, mas **são entregues pela API a membros e convidados**. Não registre senhas, códigos ou outras informações sigilosas.
+> As observações são visíveis **só ao gestor**, no formulário do contato. Não aparecem na listagem nem no Perfil, e a API não as entrega a membros e convidados (a partir da versão 1.0.1).
 
 ## 4. Consultar
 
@@ -115,7 +116,7 @@ A tela **Perfil** ganha a lista da equipe ativa, somente leitura. Sem contatos, 
 
 ## 8. Revisão periódica
 
-Um contato sem edição há mais tempo que o prazo configurado recebe a marca **Revisar**. A verificação roda a cada 6 horas, então a marca pode demorar a aparecer. Não há aviso por e-mail.
+Um contato sem edição há mais tempo que o prazo configurado recebe a marca **Revisar**. A verificação roda quando o plugin é ativado (habilitação, atualização, mudança de configuração ou reinício da API) e, depois, a cada 6 horas; um contato que vence entre duas verificações pode demorar até 6 horas para ser marcado. Não há aviso por e-mail.
 
 Aumentar o prazo não remove marcas existentes: edite e salve o contato.
 

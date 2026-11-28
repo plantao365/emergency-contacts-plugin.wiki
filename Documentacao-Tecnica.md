@@ -1,6 +1,6 @@
 # Documentação técnica
 
-Referente à versão **1.0.0** do plugin, id `emergency-contacts`, contrato do kernel `^1.1.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
+Referente à versão **1.0.1** do plugin, id `emergency-contacts`, contrato do kernel `^1.1.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
 
 ## Arquitetura
 
@@ -98,7 +98,7 @@ Objeto `contact`:
 }
 ```
 
-A resposta é a mesma para todos os papéis, inclusive o campo `notes`.
+`GET /contacts` devolve `notes` só ao gestor; para membro e convidado o campo é omitido do objeto. As demais rotas exigem gestor e sempre o incluem.
 
 ### Erros
 
@@ -123,7 +123,7 @@ A resposta é a mesma para todos os papéis, inclusive o campo `notes`.
 
 ### Validação
 
-Servidor (`parseContact`) e cliente (`validateContact`) aplicam as mesmas regras, com `trim` nos campos. O telefone segue `^\+?[0-9 ()-]{8,20}$`: a regra conta **caracteres**, não dígitos, apesar do texto da mensagem. Um valor só com separadores é aceito.
+Servidor (`parseContact`) e cliente (`validateContact`) aplicam as mesmas regras, com `trim` nos campos. O telefone aceita dígitos, espaço, parênteses e hífen, com `+` opcional no início (`^\+?[0-9 ()-]{1,40}$`), e precisa ter de 8 a 20 **dígitos**. Um contato salvo antes da 1.0.1 que não atenda à regra continua listado, mas precisa ser corrigido na próxima edição.
 
 ## Auditoria
 
@@ -158,7 +158,9 @@ sequenceDiagram
 
 Intervalo de 6 horas. Executa `needs_review = true` nos contatos com `reviewed_at` anterior a `now() - reviewDays`. O `PUT` zera a marca e atualiza `reviewed_at`.
 
-- A primeira execução acontece **6 horas após a ativação**. Reinício da API, atualização do plugin ou mudança de configuração recomeçam a contagem; instâncias reiniciadas com frequência maior que essa não chegam a executar o job.
+- A mesma marcação roda no `setup`, antes de o plugin ficar ativo: habilitar, atualizar, reconfigurar o plugin ou reiniciar a API marca os vencidos na hora.
+- O kernel só dispara o job 6 horas depois da ativação, e cada reativação recomeça a contagem.
+- Falha na marcação durante o `setup` faz a ativação falhar (status `failed`).
 - Cada réplica agenda o próprio job; a operação é idempotente.
 
 ## Configuração
@@ -208,7 +210,7 @@ Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventio
 
 ## Testes
 
-- No repositório do plugin: `web/contacts.test.tsx` (7 testes de front, todos passando em 27/11/2026). Não há testes do servidor aqui.
+- No repositório do plugin, 35 testes passando em 27/11/2026: `web/contacts.test.tsx` (front), `server/contacts.test.ts` (telefone na API e no formulário) e `server/index.test.ts` (revisão na ativação e `notes` por papel, com contexto falso, sem banco).
 - No app (branch do kernel): regressão visual do plugin em `e2e/plugin-visual.spec.ts`, em claro e escuro, desktop e celular.
 
 ## Solução de problemas
@@ -219,4 +221,4 @@ Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventio
 | `404 plugin_not_found` | plugin desabilitado, removido ou com status `failed` |
 | `invalid_signature` na instalação | chave pública confiável corresponde ao `.pem` usado |
 | E-mail de boas-vindas não chega | opção ligada; equipe com contatos; vínculo feito depois do cadastro; e-mail configurado na instância; tabela `plugin_event_deliveries` |
-| Marca **Revisar** não aparece | prazo vencido e API ativa há pelo menos 6 horas |
+| Marca **Revisar** não aparece | prazo vencido; a marcação roda na ativação do plugin e a cada 6 horas |
