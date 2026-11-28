@@ -12,7 +12,7 @@ flowchart LR
   subgraph API["API do Plantão365 (kernel)"]
     R["/api/extensions/emergency-contacts"]
     EV["assinante team.member_added"]
-    JOB["job review (6 h)"]
+    JOB["revisão: ativação + job de 6 h"]
   end
   subgraph PG["PostgreSQL"]
     S[("schema plugin_emergency_contacts")]

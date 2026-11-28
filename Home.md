@@ -25,7 +25,7 @@ O plugin exige o kernel de plugins (contrato `^1.1.0`). Em 27/11/2026 o kernel a
 
 ## Sobre os prints
 
-Capturados em 27/11/2026 em um ambiente local descartável, com o plugin **v1.0.0** (`0d1a33f`) e o app na branch `feat/microkernel-plugins` (`781b7f6`). Nomes, telefones e e-mails são fictícios. Os avisos de e-mail e login corporativo não configurados, próprios do ambiente local, foram ocultados.
+Capturados em 27/11/2026 em um ambiente local descartável, com o plugin **v1.0.1** (`8f795bf`) e o app na branch `feat/microkernel-plugins` (`781b7f6`). Nomes, telefones e e-mails são fictícios. Os avisos de e-mail e login corporativo não configurados, próprios do ambiente local, foram ocultados.
 
 ## Links
 
