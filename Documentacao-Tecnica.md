@@ -1,6 +1,6 @@
 # Documentação técnica
 
-Referente à versão **1.0.1** do plugin, id `emergency-contacts`, contrato do kernel `^1.1.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
+Referente à versão **1.1.0** do plugin, id `emergency-contacts`, contrato do kernel `^2.0.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
 
 ## Arquitetura
 
@@ -32,20 +32,21 @@ O plugin roda no mesmo processo da API. Os assets do front são servidos em `/pl
 
 | Caminho | Papel |
 | --- | --- |
-| `plantao365.plugin.json` | manifesto: id, versão, `kernelApi`, `guestReadPaths`, `settingsSchema` |
+| `plantao365.plugin.json` | manifesto: id, versão, `kernelApi`, `guestReadPaths`, `permissions`, `settingsSchema` |
 | `server/index.ts` | rotas, assinante de evento e job |
 | `server/contacts.ts` | validação e SQL |
 | `web/index.tsx` | rotas, item de menu e slot |
 | `web/ContactsList.tsx`, `ContactForm.tsx`, `ProfileContacts.tsx` | telas |
-| `web/types.ts` | tipos, paths e validação do cliente |
+| `web/types.ts` | tipos, paths, chaves de permissão e validação do cliente |
 | `web/styles.css` | estilos sob `.plg-emergency-contacts`, só com tokens semânticos |
 | `web/vite.config.ts` | build do remote |
-| `migrations/` | pares `NNNN_nome.up.sql` / `.down.sql` |
+| `migrations/` | pares `NNNN_nome.up.sql` / `.down.sql`, idempotentes |
+| `docs/` | ícone do plugin |
 | `vendor/` | `plugin-sdk` e `web-sdk` empacotados |
 
 ## Dados
 
-Tabela `contacts` no schema `plugin_emergency_contacts`. A migração roda quando o plugin é ativado.
+Tabela `contacts` no schema `plugin_emergency_contacts`. A migração roda quando o plugin é ativado, uma vez entre réplicas (advisory lock), e é idempotente (`if not exists`): reaplicar sobre schema parcialmente migrado não falha.
 
 | Coluna | Tipo | Padrão |
 | --- | --- | --- |
@@ -68,13 +69,17 @@ Tabela `contacts` no schema `plugin_emergency_contacts`. A migração roda quand
 
 Base: `/api/extensions/emergency-contacts`. Autenticação por sessão. A equipe vem do cabeçalho `X-Team-Id` (sem ele, a primeira equipe acessível em ordem alfabética). Mutações exigem `X-Requested-With: plantao360`.
 
-| Método e caminho | Papel mínimo | Sucesso |
+Cada rota exige uma permissão do manifesto (o kernel as prefixa com `emergency-contacts.`), avaliada na equipe ativa:
+
+| Método e caminho | Permissão | Sucesso |
 | --- | --- | --- |
-| `GET /contacts` | convidado (`guestReadPaths`) | `200 { contacts }` |
-| `GET /contacts/:id` | gestor | `200 { contact }` |
-| `POST /contacts` | gestor | `201 { contact, message }` |
-| `PUT /contacts/:id` | gestor | `200 { contact, message }` |
-| `DELETE /contacts/:id` | gestor | `200 { message }` |
+| `GET /contacts` | `contact:view` (convidado lê por `guestReadPaths`, se o papel tiver a permissão) | `200 { contacts }` |
+| `GET /contacts/:id` | `contact:edit` | `200 { contact }` |
+| `POST /contacts` | `contact:create` | `201 { contact, message }` |
+| `PUT /contacts/:id` | `contact:edit` | `200 { contact, message }` |
+| `DELETE /contacts/:id` | `contact:delete` | `200 { message }` |
+
+`contact:view-notes` não protege uma rota: controla o campo `notes` de `GET /contacts`.
 
 Corpo do `POST` e do `PUT`:
 
@@ -98,7 +103,7 @@ Objeto `contact`:
 }
 ```
 
-`GET /contacts` devolve `notes` só ao gestor; para membro e convidado o campo é omitido do objeto. As demais rotas exigem gestor e sempre o incluem.
+`GET /contacts` devolve `notes` só a quem tem `contact:view-notes`; para os demais o campo é omitido do objeto. `GET /contacts/:id`, `POST` e `PUT` sempre o incluem, pois já exigem `contact:edit` ou `contact:create`.
 
 ### Erros
 
@@ -106,7 +111,7 @@ Objeto `contact`:
 | --- | --- | --- |
 | 400 | `team_required` | nenhuma equipe ativa |
 | 401 | `unauthenticated` | sem sessão |
-| 403 | `forbidden` | papel insuficiente |
+| 403 | `forbidden` | falta a permissão da rota |
 | 403 | `csrf` | cabeçalho `X-Requested-With` ausente ou origem não permitida |
 | 403 | `team_forbidden` | sem acesso à equipe do `X-Team-Id` |
 | 404 | `not_found` | id inválido, inexistente ou de outra equipe |
@@ -151,7 +156,7 @@ sequenceDiagram
 ```
 
 - O handler não faz nada se `welcomeEmail` for `false`, se a equipe não tiver contatos ou se pessoa ou equipe não existirem.
-- Falha no handler é tentada de novo pelo kernel.
+- Falha no handler é tentada de novo pelo kernel (até 5 tentativas). Evento processado com o plugin desabilitado não é reenviado depois.
 - O pré-cadastro com equipes (`POST /api/users` com `teams`) não publica `team.member_added`, portanto não dispara o e-mail.
 
 ## Job `review`
@@ -174,14 +179,15 @@ Os valores são lidos no `setup`. Salvar pela tela (`PUT /api/plugins/emergency-
 
 ## Front
 
-| Rota | Componente | Papel mínimo |
+| Rota | Componente | Permissão |
 | --- | --- | --- |
-| `/ext/emergency-contacts` | `ContactsList` | convidado |
-| `/ext/emergency-contacts/new` | `ContactForm` | gestor |
-| `/ext/emergency-contacts/:id` | `ContactForm` | gestor |
+| `/ext/emergency-contacts` | `ContactsList` | `contact:view` |
+| `/ext/emergency-contacts/new` | `ContactForm` | `contact:create` |
+| `/ext/emergency-contacts/:id` | `ContactForm` | `contact:edit` |
 
-- Menu: **Contatos**, grupo `schedule`.
-- Slot: `profile.sections` com `ProfileContacts`.
+- Menu: **Contatos**, grupo `schedule`, com `contact:view`.
+- Slot: `profile.sections` com `ProfileContacts`, exibido só com `contact:view`.
+- Botões: **Novo contato** (`contact:create`), **Editar** e clique na linha (`contact:edit`), **Excluir** (`contact:delete`), via `usePermissions().can(...)`. Esconder no front é só experiência; a API decide.
 - `react`, `react-dom`, `react-router` e `@plantao365/web-sdk` são singletons compartilhados com o host.
 - Mantenha o `root` **absoluto** em `web/vite.config.ts`; relativo, o plugin carrega uma cópia própria do React e os hooks quebram.
 - Mensagens de sucesso e erro das mutações são os toasts do host.
@@ -200,17 +206,17 @@ npx plantao-plugin sign emergency-contacts-<versão>.p365 --key ~/.plantao365/pl
 npx plantao-plugin install emergency-contacts-<versão>.p365 --url https://plantao.exemplo --token "$PLANTAO365_PLUGIN_TOKEN"
 ```
 
-Na API, defina `PLUGIN_PUBLIC_KEYS` com a chave pública (ou cadastre-a em **Configuração › Plugins › Chaves**) e, para instalar pela CLI, `PLUGIN_INSTALL_TOKEN` (mínimo de 32 caracteres). Depois, habilite o plugin pela tela. Guarde o `.pem` fora do repositório.
+Na API, defina `PLUGIN_PUBLIC_KEYS` com a chave pública (ou cadastre-a em **Configuração › Plugins › Chaves**) e, para instalar pela CLI, `PLUGIN_INSTALL_TOKEN` (mínimo de 32 caracteres). Pela tela, use **Instalados › Instalar de arquivo** com o `.p365` e o `.p365.sig`; **Habilitar após instalar** já ativa o plugin. Depois, atribua as permissões aos papéis. Guarde o `.pem` fora do repositório. Atualizar é instalar a versão nova; com o plugin habilitado, ela entra sem reiniciar a API.
 
-O `.p365` sem assinatura também está nos [releases](https://github.com/plantao365/plugin-emergency-contacts/releases) e no GitHub Packages. Variáveis, API de administração e réplicas: [Plugins: operação](https://github.com/plantao365/app/wiki/Plugins-Operacao).
+Os pacotes assinados (`.p365` e `.p365.sig`) são publicados a cada release nos [releases](https://github.com/plantao365/emergency-contacts-plugin/releases) e no GitHub Packages, como `@plantao365/plugin-emergency-contacts`. Variáveis, API de administração e réplicas: [Plugins: operação](https://github.com/plantao365/app/wiki/Plugins-Operacao).
 
 ## Versionamento
 
-Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventional Commits). Detalhes no [CONTRIBUTING](https://github.com/plantao365/plugin-emergency-contacts/blob/main/CONTRIBUTING.md).
+Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventional Commits). Detalhes no [CONTRIBUTING](https://github.com/plantao365/emergency-contacts-plugin/blob/main/CONTRIBUTING.md).
 
 ## Testes
 
-- No repositório do plugin, 35 testes passando em 27/11/2026: `web/contacts.test.tsx` (front), `server/contacts.test.ts` (telefone na API e no formulário) e `server/index.test.ts` (revisão na ativação e `notes` por papel, com contexto falso, sem banco).
+- No repositório do plugin, 40 testes passando na versão 1.1.0: `web/contacts.test.tsx` (front, incluindo botões e seção do Perfil por permissão), `server/contacts.test.ts` (telefone na API e no formulário), `server/index.test.ts` (revisão na ativação, `notes` e rotas por permissão, com contexto falso, sem banco) e `server/migrations.test.ts` (migração idempotente).
 - No app (branch do kernel): regressão visual do plugin em `e2e/plugin-visual.spec.ts`, em claro e escuro, desktop e celular.
 
 ## Solução de problemas
@@ -219,6 +225,8 @@ Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventio
 | --- | --- |
 | Item **Contatos** não aparece | plugin habilitado; recarregue a página; `/plugins-assets/...` deve responder JavaScript |
 | `404 plugin_not_found` | plugin desabilitado, removido ou com status `failed` |
+| `403 forbidden` ou botões ausentes depois de instalar | o papel da pessoa tem as permissões `emergency-contacts.contact:*` na equipe ativa (só o Admin as recebe sozinho) |
+| Instalação recusada por versão do kernel | o Plantão365 precisa estar na 2.0.0 ou mais nova: o plugin 1.1.0 exige contrato `^2.0.0` |
 | `invalid_signature` na instalação | chave pública confiável corresponde ao `.pem` usado |
 | E-mail de boas-vindas não chega | opção ligada; equipe com contatos; vínculo feito depois do cadastro; e-mail configurado na instância; tabela `plugin_event_deliveries` |
 | Marca **Revisar** não aparece | prazo vencido; a marcação roda na ativação do plugin e a cada 6 horas |

@@ -4,15 +4,21 @@ Cada equipe tem a própria lista de contatos de emergência. A tela mostra sempr
 
 ## Quem pode fazer o quê
 
-| Ação | Gestor | Membro | Convidado |
-| --- | :-: | :-: | :-: |
-| Ver a listagem e a seção no Perfil | ✔ | ✔ | ✔ |
-| Ligar pelo link do telefone | ✔ | ✔ | ✔ |
-| Ver as observações | ✔ | | |
-| Criar, editar e excluir contato | ✔ | | |
-| Habilitar, configurar e remover o plugin | ✔ | | |
+O acesso é por **permissão**, não por papel fixo. O plugin declara cinco, que aparecem em **Configuração › Papéis** com o prefixo `emergency-contacts.`:
 
-O papel considerado é o da pessoa na equipe ativa.
+| Permissão | Libera |
+| --- | --- |
+| `contact:view` | item **Contatos** no menu, a listagem e a seção no Perfil (convidado também, se o papel dele tiver) |
+| `contact:view-notes` | `notes` na resposta da API da lista; a tela não exibe observações na listagem |
+| `contact:create` | botão **Novo contato** e o formulário de cadastro |
+| `contact:edit` | botão **Editar**, o formulário de edição (que mostra as observações) e salvar |
+| `contact:delete` | botão **Excluir** no formulário de edição |
+
+As permissões valem na **equipe ativa** da pessoa. Habilitar, configurar e remover o plugin dependem das permissões do próprio Plantão365 (`plugin:enable`, `plugin:edit`, `plugin:delete`), por padrão do Gestor.
+
+> **Declarar não concede acesso.** Depois de instalar, só o Admin tem as cinco permissões; atribua-as aos papéis em **Configuração › Papéis** (veja [Papéis e permissões](https://github.com/plantao365/app/wiki/Papeis-e-Permissoes)). Para reproduzir o comportamento da 1.0.1: Gestor com as cinco; Membro e Convidado só com `contact:view`.
+
+Atualizar o plugin remove dos papéis as permissões que a versão nova deixou de declarar.
 
 ## 1. Ativar o plugin
 
@@ -20,7 +26,7 @@ Depois de instalado (veja [[Documentacao-Tecnica]]), o plugin aparece em **Confi
 
 ![Plugin instalado na lista](images/plugins-instalado.png)
 
-Abra o plugin, ajuste a configuração, marque **Habilitado** e salve.
+Abra o plugin, ajuste a configuração, marque **Habilitado** e salve. Se instalou com **Habilitar após instalar**, esse passo já está feito. Em seguida, atribua as [permissões](#quem-pode-fazer-o-quê) aos papéis.
 
 ![Tela de configuração do plugin](images/plugin-configuracao.png)
 
@@ -31,11 +37,11 @@ Abra o plugin, ajuste a configuração, marque **Habilitado** e salve.
 
 ![Confirmação de plugin habilitado](images/plugin-habilitado.png)
 
-Quem já está com o app aberto precisa recarregar a página para ver o item **Contatos** no menu.
+Quem já está com o app aberto precisa recarregar a página para ver o item **Contatos** no menu (a aba que fez a ação atualiza sozinha).
 
 ## 2. Primeiro contato
 
-Sem registros, a tela explica a situação. Só o gestor vê o botão **Novo contato**.
+Sem registros, a tela explica a situação. Só quem tem `contact:create` vê o botão **Novo contato**.
 
 ![Equipe sem contatos](images/contatos-vazio.png)
 
@@ -58,7 +64,7 @@ Ao salvar, a tela volta para a listagem e confirma a criação:
 
 ![Contato criado](images/contato-criado.png)
 
-> As observações são visíveis **só ao gestor**, no formulário do contato. Não aparecem na listagem nem no Perfil, e a API não as entrega a membros e convidados (a partir da versão 1.0.1).
+> As observações aparecem **só no formulário do contato**, que exige `contact:edit`. Não aparecem na listagem nem no Perfil, e a API da lista só as entrega a quem tem `contact:view-notes`.
 
 ## 4. Consultar
 
@@ -66,7 +72,7 @@ Ao salvar, a tela volta para a listagem e confirma a criação:
 
 - Ordem alfabética, com paginação (25 por página, por padrão).
 - Tocar no telefone abre o discador do aparelho.
-- O gestor clica na linha ou em **Editar** para abrir o contato.
+- Quem tem `contact:edit` clica na linha ou em **Editar** para abrir o contato.
 
 A busca ignora acentos e maiúsculas e procura em nome, função e telefone:
 
@@ -78,7 +84,7 @@ O filtro **Só a revisar** mostra apenas os contatos vencidos, e **Limpar filtro
 
 ![Filtro de contatos a revisar](images/contatos-revisar.png)
 
-Membros e convidados veem a mesma listagem, sem os botões de edição:
+Quem só tem `contact:view` (por exemplo membros e convidados) vê a mesma listagem, sem os botões de edição:
 
 ![Visão do membro](images/membro-lista.png)
 
@@ -88,7 +94,7 @@ Membros e convidados veem a mesma listagem, sem os botões de edição:
 
 **Salvar** também marca o contato como revisado, mesmo sem alterar campos: a marca **Revisar** some e o prazo recomeça.
 
-**Excluir** pede confirmação. O contato sai da lista e dos próximos e-mails.
+**Excluir** exige `contact:delete` e pede confirmação. O contato sai da lista e dos próximos e-mails.
 
 ![Confirmação de exclusão](images/contato-excluir.png)
 
@@ -100,7 +106,7 @@ O e-mail leva nome, função e telefone de todos os contatos da equipe (sem as o
 
 | Situação | Envia? |
 | --- | :-: |
-| Gestor vincula à equipe uma pessoa já cadastrada | sim |
+| Alguém vincula à equipe uma pessoa já cadastrada | sim |
 | Pessoa é pré-cadastrada já com a equipe selecionada | **não** (o app não gera o evento nesse fluxo; a pessoa recebe só o convite) |
 | Equipe sem contatos | não |
 | Opção desligada na configuração | não |
@@ -110,7 +116,7 @@ O envio depende de o e-mail estar configurado na instância.
 
 ## 7. Seção no Perfil
 
-A tela **Perfil** ganha a lista da equipe ativa, somente leitura. Sem contatos, mostra "Nenhum contato cadastrado"; se a consulta falhar, a seção não aparece e o restante do Perfil funciona normalmente.
+A tela **Perfil** ganha a lista da equipe ativa, somente leitura, para quem tem `contact:view`. Sem contatos, mostra "Nenhum contato cadastrado"; se a consulta falhar, a seção não aparece e o restante do Perfil funciona normalmente.
 
 ![Contatos no Perfil](images/perfil-contatos.png)
 
@@ -122,13 +128,13 @@ Aumentar o prazo não remove marcas existentes: edite e salve o contato.
 
 ## 9. Auditoria
 
-Criar, editar e excluir contatos fica registrado em **Gestão › Auditoria**, com autor e data.
+Criar, editar e excluir contatos fica registrado em **Gestão › Auditoria** (para quem tem `audit:view`), com autor e data.
 
 ![Registros na auditoria](images/auditoria.png)
 
 ## 10. Desabilitar ou remover
 
-Desabilitar (desmarcar **Habilitado**) tira o plugin do ar e mantém os dados. **Remover** também mantém os dados, a menos que a opção de apagar seja marcada. Apagar os dados **não pode ser desfeito**.
+Desabilitar (desmarcar **Habilitado**) tira o plugin do ar e mantém os dados; as permissões atribuídas aos papéis continuam, e voltam a valer ao habilitar de novo. **Remover** também mantém os dados, a menos que a opção de apagar seja marcada. Apagar os dados **não pode ser desfeito**.
 
 ![Confirmação de remoção do plugin](images/plugin-remover.png)
 
