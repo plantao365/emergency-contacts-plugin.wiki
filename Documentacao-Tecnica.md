@@ -1,6 +1,6 @@
 # Documentação técnica
 
-Referente à versão **1.1.0** do plugin, id `emergency-contacts`, contrato do kernel `^2.0.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
+Referente à versão **2.0.0** do plugin, id `emergency-contacts`, contrato do kernel `^2.0.0`. Uso pelas telas em [[Documentacao-Funcional]]; o contrato geral está em [Plugins: contrato](https://github.com/plantao365/app/wiki/Plugins-Contrato).
 
 ## Arquitetura
 
@@ -201,14 +201,12 @@ npm ci
 npm run typecheck
 npm test
 npm run build            # gera emergency-contacts-<versão>.p365
-npx plantao-plugin keygen --out ~/.plantao365      # uma vez; imprime a chave pública
-npx plantao-plugin sign emergency-contacts-<versão>.p365 --key ~/.plantao365/plugin-signing.pem
-npx plantao-plugin install emergency-contacts-<versão>.p365 --url https://plantao.exemplo --token "$PLANTAO365_PLUGIN_TOKEN"
+npx plantao-plugin install emergency-contacts-<versão>.p365 --url https://plantao.exemplo --token "$PLANTAO365_PLUGIN_TOKEN" --accept-risk
 ```
 
-Na API, defina `PLUGIN_PUBLIC_KEYS` com a chave pública (ou cadastre-a em **Configuração › Plugins › Chaves**) e, para instalar pela CLI, `PLUGIN_INSTALL_TOKEN` (mínimo de 32 caracteres). Pela tela, use **Instalados › Instalar de arquivo** com o `.p365` e o `.p365.sig`; **Habilitar após instalar** já ativa o plugin. Depois, atribua as permissões aos papéis. Guarde o `.pem` fora do repositório. Atualizar é instalar a versão nova; com o plugin habilitado, ela entra sem reiniciar a API.
+O Plantão365 2.0 **não verifica assinatura de pacote** nem tem chaves confiáveis: a barreira é o aceite do risco (o plugin executa código no servidor), que a CLI exige com `--accept-risk`. Este plugin não pede acessos ao core, então não precisa de `--grant-all`. Para instalar pela CLI, defina `PLUGIN_INSTALL_TOKEN` na API (mínimo de 32 caracteres). Pela tela, use **Instalados › Instalar de arquivo** com o `.p365`: a revisão prévia mostra a compatibilidade e os acessos pedidos, e um diálogo pede a confirmação do risco; **Habilitar após instalar** já ativa o plugin. Depois, atribua as permissões aos papéis. Atualizar é instalar a versão nova; com o plugin habilitado, ela entra sem reiniciar a API.
 
-Os pacotes assinados (`.p365` e `.p365.sig`) são publicados a cada release nos [releases](https://github.com/plantao365/emergency-contacts-plugin/releases) e no GitHub Packages, como `@plantao365/plugin-emergency-contacts`. Variáveis, API de administração e réplicas: [Plugins: operação](https://github.com/plantao365/app/wiki/Plugins-Operacao).
+O `.p365` (e o `.p365.sig`, hoje ignorado pelo app) é publicado a cada release nos [releases](https://github.com/plantao365/emergency-contacts-plugin/releases) e no GitHub Packages, como `@plantao365/plugin-emergency-contacts`. Variáveis, API de administração e réplicas: [Plugins: operação](https://github.com/plantao365/app/wiki/Plugins-Operacao).
 
 ## Versionamento
 
@@ -216,7 +214,7 @@ Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventio
 
 ## Testes
 
-- No repositório do plugin, 40 testes passando na versão 1.1.0: `web/contacts.test.tsx` (front, incluindo botões e seção do Perfil por permissão), `server/contacts.test.ts` (telefone na API e no formulário), `server/index.test.ts` (revisão na ativação, `notes` e rotas por permissão, com contexto falso, sem banco) e `server/migrations.test.ts` (migração idempotente).
+- No repositório do plugin: `web/contacts.test.tsx` (front, incluindo botões e seção do Perfil por permissão), `server/contacts.test.ts` (telefone na API e no formulário), `server/index.test.ts` (revisão na ativação, `notes` e rotas por permissão, com contexto falso, sem banco) e `server/migrations.test.ts` (migração idempotente).
 - No app (branch do kernel): regressão visual do plugin em `e2e/plugin-visual.spec.ts`, em claro e escuro, desktop e celular.
 
 ## Solução de problemas
@@ -226,7 +224,7 @@ Push em `main` roda tipos, testes, build e semantic-release (Gitmoji + Conventio
 | Item **Contatos** não aparece | plugin habilitado; recarregue a página; `/plugins-assets/...` deve responder JavaScript |
 | `404 plugin_not_found` | plugin desabilitado, removido ou com status `failed` |
 | `403 forbidden` ou botões ausentes depois de instalar | o papel da pessoa tem as permissões `emergency-contacts.contact:*` na equipe ativa (só o Admin as recebe sozinho) |
-| Instalação recusada por versão do kernel | o Plantão365 precisa estar na 2.0.0 ou mais nova: o plugin 1.1.0 exige contrato `^2.0.0` |
-| `invalid_signature` na instalação | chave pública confiável corresponde ao `.pem` usado |
+| Instalação recusada por versão do kernel (`incompatible_kernel` / `incompatible_app`) | o Plantão365 precisa estar na 2.0.0 ou mais nova: o plugin 2.0.0 exige contrato `^2.0.0` |
+| Instalação pela CLI recusada | `PLUGIN_INSTALL_TOKEN` definido na API e `--accept-risk` no comando |
 | E-mail de boas-vindas não chega | opção ligada; equipe com contatos; vínculo feito depois do cadastro; e-mail configurado na instância; tabela `plugin_event_deliveries` |
 | Marca **Revisar** não aparece | prazo vencido; a marcação roda na ativação do plugin e a cada 6 horas |

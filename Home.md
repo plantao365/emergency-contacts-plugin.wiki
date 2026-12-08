@@ -25,11 +25,11 @@ Plugin do [Plantão365](https://github.com/plantao365/app) que responde **quem a
 
 ## Disponibilidade
 
-O plugin (versão **1.1.0**) exige o kernel de plugins com contrato `^2.0.0`, o das permissões por papel. Esse kernel vem no Plantão365 **2.0.0**, hoje em release candidate (`v2.0.0-rc.*` nos [releases do app](https://github.com/plantao365/app/releases)). Em kernel 1.x o plugin não instala; a versão 1.0.1, com papéis fixos, era a do contrato `^1.1.0`.
+O plugin (versão **2.0.0**) exige o kernel de plugins com contrato `^2.0.0`, o das permissões por papel. Esse kernel vem no Plantão365 **2.0.0**, já publicado nos [releases do app](https://github.com/plantao365/app/releases). Em kernel 1.x o plugin não instala; a versão 1.0.1, com papéis fixos, era a do contrato `^1.1.0`. A 2.0.0 é a versão com permissões por papel (a 1.1.0 só passou a publicar o pacote assinado).
 
 ## Sobre os prints
 
-Capturados em 27/11/2026 em um ambiente local descartável, com o plugin **v1.0.1** (`8f795bf`) e o app na branch `feat/microkernel-plugins` (`781b7f6`). A 1.1.0 não mudou o layout das telas: só passou a decidir botões, menu e seção do Perfil por permissão em vez de papel. Nomes, telefones e e-mails são fictícios. Os avisos de e-mail e login corporativo não configurados, próprios do ambiente local, foram ocultados.
+Capturados em 27/11/2026 em um ambiente local descartável, com o plugin **v1.0.1** (`8f795bf`) e o app na branch `feat/microkernel-plugins` (`781b7f6`). A 2.0.0 não mudou o layout das telas (conferido no código: só passou a decidir botões, menu e seção do Perfil por permissão em vez de papel). Nomes, telefones e e-mails são fictícios. Os avisos de e-mail e login corporativo não configurados, próprios do ambiente local, foram ocultados.
 
 ## Links
 

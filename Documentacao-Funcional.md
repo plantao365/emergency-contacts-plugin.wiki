@@ -14,7 +14,7 @@ O acesso é por **permissão**, não por papel fixo. O plugin declara cinco, que
 | `contact:edit` | botão **Editar**, o formulário de edição (que mostra as observações) e salvar |
 | `contact:delete` | botão **Excluir** no formulário de edição |
 
-As permissões valem na **equipe ativa** da pessoa. Habilitar, configurar e remover o plugin dependem das permissões do próprio Plantão365 (`plugin:enable`, `plugin:edit`, `plugin:delete`), por padrão do Gestor.
+As permissões valem na **equipe ativa** da pessoa. Instalar, habilitar, configurar e remover o plugin dependem das permissões do próprio Plantão365 (`plugin:install`, `plugin:enable`, `plugin:edit`, `plugin:delete`), por padrão do Gestor.
 
 > **Declarar não concede acesso.** Depois de instalar, só o Admin tem as cinco permissões; atribua-as aos papéis em **Configuração › Papéis** (veja [Papéis e permissões](https://github.com/plantao365/app/wiki/Papeis-e-Permissoes)). Para reproduzir o comportamento da 1.0.1: Gestor com as cinco; Membro e Convidado só com `contact:view`.
 
